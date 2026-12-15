@@ -4,29 +4,215 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= site_name %></title>
-    <link rel="stylesheet" href="style/style.css">
+    <link rel="stylesheet" href="/style/style.css">
 </head>
 <body>
     <div id="header"></div>
 
     <main>
         <h1><%= site_name %></h1>
-        <p>
-            ❓ここに説明を書くことができます。
-        </p>
+        <p>❓ここに説明を書くことができます。</p>
 
-        <span>
-            by <%= owner %>
-        </span>
+        <h3>🗃️公開ファイル一覧</h3>
+
+        <div id="file-browser">
+            <div id="file-navigation">
+                <button id="back-button" type="button" disabled>⬅ 戻る</button>
+                <span id="current-path">/</span>
+            </div>
+            <div id="files" class="files" aria-live="polite">
+                読み込み中...
+            </div>
+        </div>
+        <br>
+
+        <span>by <%= owner %></span>
     </main>
 
     <script>
         async function fetchHeader() {
-            const headerRes = await fetch("/header")
-            document.getElementById("header").innerHTML = await headerRes.text()
+            try {
+                const response = await fetch("/header");
+                if (!response.ok) return;
+                document.getElementById("header").innerHTML = await response.text();
+            } catch (error) {
+                console.error("ヘッダーの読み込みに失敗しました:", error);
+            }
         }
 
+        const emojisList = new Map([
+            [".txt", "📜"],
+            [".png", "📷"],
+            [".jpg", "📷"],
+            [".jpeg", "📷"],
+            [".gif", "📷"],
+            [".webp", "📷"],
+            [".svg", "🎨"],
+            [".mp3", "🎵"],
+            [".wav", "🎵"],
+            [".m4a", "🎵"],
+            [".aac", "🎵"],
+            [".flac", "🎵"],
+            [".zip", "🗃️"],
+            [".7z", "🗃️"],
+            [".rar", "🗃️"],
+            [".exe", "💻"],
+            [".bat", "💻"],
+            [".vbs", "💻"],
+            [".elf", "💻"],
+            [".dll", "💻"],
+            [".py", "🐍"],
+            [".js", "🌐"],
+            [".ts", "🌐"],
+            [".java", "☕"],
+            [".jar", "☕"],
+            [".html", "🌐"],
+            [".htm", "🌐"],
+            [".css", "🎨"]
+        ]);
+
+        function fileToEmoji(filename) {
+            const lowerName = filename.toLowerCase();
+
+            for (const [extension, emoji] of emojisList) {
+                if (lowerName.endsWith(extension)) {
+                    return emoji;
+                }
+            }
+
+            return "📄";
+        }
+
+        let currentPath = "";
+
+        function encodePath(path) {
+            return path
+                .split("/")
+                .filter(Boolean)
+                .map(segment => encodeURIComponent(segment))
+                .join("/");
+        }
+
+        function setMessage(message) {
+            const filesElement = document.getElementById("files");
+            filesElement.replaceChildren();
+
+            const messageElement = document.createElement("span");
+            messageElement.textContent = message;
+            filesElement.appendChild(messageElement);
+        }
+
+        function createEntry(entry) {
+            const element = document.createElement("div");
+            element.className = "file-entry";
+
+            const link = document.createElement("button");
+            link.type = "button";
+            link.className = "file-entry-button";
+
+            if (entry.type === "directory") {
+                link.textContent = `📁 ${entry.name}`;
+                link.addEventListener("click", () => {
+                    currentPath = currentPath
+                        ? `${currentPath}/${entry.name}`
+                        : entry.name;
+                    fetchFiles();
+                });
+            } else if (entry.type === "file") {
+                link.textContent = `${fileToEmoji(entry.name)} ${entry.name}`;
+                link.addEventListener("click", () => {
+                    const relativePath = currentPath
+                        ? `${currentPath}/${entry.name}`
+                        : entry.name;
+
+                    const fileUrl = "/public/" + encodePath(relativePath);
+                    window.open(fileUrl, "_blank", "noopener,noreferrer");
+                });
+            } else {
+                link.textContent = `❓ ${entry.name}`;
+                link.disabled = true;
+            }
+
+            element.appendChild(link);
+            return element;
+        }
+
+        async function fetchFiles() {
+            const filesElement = document.getElementById("files");
+            const backButton = document.getElementById("back-button");
+            const currentPathElement = document.getElementById("current-path");
+
+            backButton.disabled = !currentPath;
+            currentPathElement.textContent = currentPath ? `/${currentPath}/` : "/";
+
+            setMessage("読み込み中...");
+
+            try {
+                const query = currentPath
+                    ? `?path=${encodeURIComponent(currentPath)}`
+                    : "";
+
+                const response = await fetch(`/api/files${query}`);
+
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        setMessage("ディレクトリが見つかりません。");
+                    } else if (response.status === 403) {
+                        setMessage("このディレクトリにはアクセスできません。");
+                    } else {
+                        setMessage("ファイル一覧を取得できませんでした。");
+                    }
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (data.status !== "ok" || !Array.isArray(data.files)) {
+                    setMessage("API のレスポンス形式が正しくありません。");
+                    return;
+                }
+
+                filesElement.replaceChildren();
+
+                const entries = [...data.files].sort((a, b) => {
+                    if (a.type === "directory" && b.type !== "directory") return -1;
+                    if (a.type !== "directory" && b.type === "directory") return 1;
+                    return a.name.localeCompare(b.name, "ja");
+                });
+
+                if (entries.length === 0) {
+                    setMessage("このディレクトリは空です。");
+                    return;
+                }
+
+                for (const entry of entries) {
+                    if (
+                        !entry ||
+                        typeof entry.name !== "string" ||
+                        !["file", "directory", "other"].includes(entry.type)
+                    ) {
+                        continue;
+                    }
+
+                    filesElement.appendChild(createEntry(entry));
+                }
+            } catch (error) {
+                console.error("ファイル一覧の取得に失敗しました:", error);
+                setMessage("ファイル一覧の取得中にエラーが発生しました。");
+            }
+        }
+
+        document.getElementById("back-button").addEventListener("click", () => {
+            if (!currentPath) return;
+
+            const parts = currentPath.split("/");
+            parts.pop();
+            currentPath = parts.join("/");
+            fetchFiles();
+        });
+
         fetchHeader();
+        fetchFiles();
     </script>
 </body>
 </html>
