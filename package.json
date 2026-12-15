@@ -4,7 +4,8 @@
   "description": "データを管理、配信するサーバー",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "tsc",
+    "start": "node dist/index.js"
   },
   "repository": {
     "type": "git",
@@ -20,8 +21,7 @@
   "homepage": "https://github.com/NukoServer-Dev/DataServer#readme",
   "devDependencies": {
     "@types/express": "^5.0.6",
-    "@types/node": "^26.6.12",
-    "@types/serve-index": "^1.9.4"
+    "@types/node": "^26.6.12"
   },
   "dependencies": {
     "dotenv": "^18.0.10",
