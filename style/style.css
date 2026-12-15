@@ -1,0 +1,22 @@
+html, body {
+    background-color: #fcbc5c;
+    margin: 0;
+    padding: 0;
+}
+
+.header {
+    background-color: #fdd291;
+    padding: 10px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.header h3 {
+    padding: 0px;
+    margin: 0px;
+    cursor: pointer;
+}
+
+main {
+    margin: 10px;
+}

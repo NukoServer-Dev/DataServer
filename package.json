@@ -1,0 +1,31 @@
+{
+  "name": "dataserver",
+  "version": "1.0.0",
+  "description": "データを管理、配信するサーバー",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NukoServer-Dev/DataServer.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/NukoServer-Dev/DataServer/issues"
+  },
+  "homepage": "https://github.com/NukoServer-Dev/DataServer#readme",
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/serve-index": "^1.9.4"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0"
+  }
+}

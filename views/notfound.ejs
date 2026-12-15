@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 - ファイルが存在しません。</title>
+    <link rel="stylesheet" href="style/style.css">
+</head>
+<body>
+    <div id="header"></div>
+
+    <main>
+        <h1>❓ファイルが存在しません。</h1>
+        <p>ファイルが存在しないか、<br/>削除されています。</p>
+
+        <span>
+            by <%= owner %>
+        </span>
+    </main>
+
+    <script>
+        async function fetchHeader() {
+            const headerRes = await fetch("/header")
+            document.getElementById("header").innerHTML = await headerRes.text()
+        }
+
+        fetchHeader();
+    </script>
+</body>
+</html>
